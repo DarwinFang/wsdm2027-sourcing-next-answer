@@ -1,0 +1,58 @@
+# Paths are relative to the repository root.
+paths:
+  raw: data/raw          # downloaded datasets (see data/README.md)
+  work: work             # all generated files
+
+seed: 42
+
+datasets: [protoqa, crowdea, hashtagwars, antique]
+min_human_answers: 40
+
+generation:
+  answers_per_pool: 256
+  list_size: 16
+  max_extra_calls: 16        # extra list calls when a pool has fewer than 256 valid answers
+  temperature: 1.0
+  max_tokens:
+    independent: {protoqa: 64, crowdea: 192, hashtagwars: 128, antique: 256}
+    list: {protoqa: 1536, crowdea: 4096, hashtagwars: 3072, antique: 6144}
+
+models:
+  qwen:     {backend: vllm, name: Qwen/Qwen2.5-32B-Instruct}
+  glm:      {backend: vllm, name: THUDM/GLM-4-32B-0414}
+  gemma:    {backend: vllm, name: google/gemma-2-27b-it}
+  deepseek: {backend: deepseek, name: deepseek-flash}
+  gpt:      {backend: openai, name: gpt-6.1-terra}
+
+vllm:
+  tensor_parallel_size: 2
+  max_model_len: 8192
+
+encoder: intfloat/multilingual-e5-base
+
+replay:
+  repeats: 200
+  pool_size: 192             # primary setting for RQ2, RQ3 and quality checks
+  pool_sizes: [128, 192]     # RQ1 comparison
+  heldout_start: 192        # same evaluation suffix for every RQ1 pool size
+  m_grid: [0, 5, 10, 20]
+
+prediction:
+  draws: 20                  # replays per question used for features and targets
+  human_budget: 20           # M in the human gain Y_q
+  pilot_sizes: [3, 5]
+  ridge_alphas: [0.001, 0.01, 0.1, 1, 10, 100, 1000]
+  folds: 5
+  repeats: 10
+  budget_per_question: 6
+
+judge:
+  model: deepseek-flash
+  answers_shown: 32
+  subsets: 3
+
+quality:
+  model: gpt-6.1-sol
+  reasoning_effort: low
+  answers_per_request: 10
+  max_chars_per_request: 4000
